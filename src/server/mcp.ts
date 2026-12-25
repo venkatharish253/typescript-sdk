@@ -1079,8 +1079,14 @@ export class McpServer {
                 // We have a params schema as the first arg
                 inputSchema = rest.shift() as ZodRawShapeCompat;
 
-                // Check if the next arg is potentially annotations
-                if (rest.length > 1 && typeof rest[0] === 'object' && rest[0] !== null && !isZodRawShapeCompat(rest[0])) {
+                // The params schema is already taken, so an object before the callback is annotations, even an empty one
+                // (isZodRawShapeCompat treats {} as a raw shape).
+                if (
+                    rest.length > 1 &&
+                    typeof rest[0] === 'object' &&
+                    rest[0] !== null &&
+                    (Object.keys(rest[0]).length === 0 || !isZodRawShapeCompat(rest[0]))
+                ) {
                     // Case: tool(name, paramsSchema, annotations, cb)
                     // Or: tool(name, description, paramsSchema, annotations, cb)
                     annotations = rest.shift() as ToolAnnotations;

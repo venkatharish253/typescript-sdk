@@ -982,6 +982,30 @@ describe.each(zodTestMatrix)('$zodVersionLabel', (entry: ZodMatrixEntry) => {
         });
 
         /***
+         * Test: Tool Registration with Params and Empty Annotations
+         */
+        test('should call the handler of a tool registered with params and empty annotations', async () => {
+            const mcpServer = new McpServer({ name: 'test server', version: '1.0' });
+            const client = new Client({ name: 'test client', version: '1.0' });
+
+            mcpServer.tool('params', { name: z.string() }, {}, async ({ name }) => ({
+                content: [{ type: 'text', text: `Hello, ${name}!` }]
+            }));
+            mcpServer.tool('description and params', 'A tool', { name: z.string() }, {}, async ({ name }) => ({
+                content: [{ type: 'text', text: `Hello, ${name}!` }]
+            }));
+
+            const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+            await Promise.all([client.connect(clientTransport), mcpServer.connect(serverTransport)]);
+
+            for (const name of ['params', 'description and params']) {
+                const result = await client.callTool({ name, arguments: { name: 'World' } });
+                expect(result.isError).toBeFalsy();
+                expect(result.content).toEqual([{ type: 'text', text: 'Hello, World!' }]);
+            }
+        });
+
+        /***
          * Test: Tool Registration with Description, Parameters, and Annotations
          */
         test('should register tool with description, params, and annotations', async () => {
